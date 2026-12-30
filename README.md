@@ -37,7 +37,8 @@ El primer mensaje se envió como `hola      soy    ana`: el servicio SOAP quita 
 Para usarlo a mano en Linux, instala los paquetes que indica el [Dockerfile](Dockerfile), ejecuta `make` y arranca:
 
 ```bash
-./build/server -p 5000
+./build/server -p 5000 &
+mkdir -p mi-carpeta-compartida
 python3 client/cli.py --share ./mi-carpeta-compartida
 ```
 
@@ -54,14 +55,14 @@ flowchart LR
   A <-- "archivos, TCP" --> B[Otro cliente]
 ```
 
-- Un hilo por conexión. Un mutex protege la lista de usuarios y otro mantiene el orden de cada cola.
+- Un hilo por conexión. Un mutex protege la lista de usuarios y otro, común a todas las colas, serializa las entregas para mantener su orden.
 - Un mensaje sale de la cola solo después de escribirse en el receptor; entonces el emisor recibe la confirmación.
 - El código RPC se genera a partir de `rpc/log.x` al compilar.
 - Si el servicio SOAP no responde, el cliente normaliza el texto por su cuenta.
 
 ## Revisión de seguridad
 
-Antes de publicarlo probé la primera versión y revisé su código. Los cuatro problemas tienen pruebas de regresión.
+Antes de publicarlo se probó la primera versión y se revisó su código, con ayuda de IA. Los cuatro problemas tienen pruebas de regresión.
 
 | Problema en la primera versión | Ahora |
 |---|---|
@@ -70,7 +71,7 @@ Antes de publicarlo probé la primera versión y revisé su código. Los cuatro 
 | Muchos usuarios con nombres largos desbordaban un buffer de la pila en la lista de usuarios (detectado con AddressSanitizer) | Escrituras limitadas; las listas largas se cortan en una entrada completa |
 | Los clientes elegían la dirección de entrega, así que se podía dirigir el servidor contra otros equipos (visto en el código, no reproducido) | Solo se aceptan la dirección del propio cliente y puertos sin privilegios |
 
-También se añadieron plazos máximos para que un cliente que no responde no bloquee las entregas a los demás.
+También se añadieron plazos máximos para que un cliente que no responde no bloquee indefinidamente las entregas a los demás.
 
 ## Pruebas
 
@@ -78,7 +79,7 @@ También se añadieron plazos máximos para que un cliente que no responde no bl
 docker run --rm messaging-demo make test
 ```
 
-35 pruebas ejecutan procesos reales de servidor y cliente: entregas, mensajes pendientes, ocho emisores simultáneos, transferencia de archivos, registro RPC, servicio SOAP y los ataques anteriores. Las de mensajería y seguridad (33) también pasan con el servidor compilado con AddressSanitizer, UndefinedBehaviorSanitizer y ThreadSanitizer.
+36 pruebas ejecutan procesos reales de servidor y cliente: entregas, mensajes pendientes, ocho emisores simultáneos, transferencia de archivos, registro RPC, servicio SOAP y los ataques anteriores. Las de mensajería y seguridad (34) también pasan con el servidor compilado con AddressSanitizer, UndefinedBehaviorSanitizer y ThreadSanitizer.
 
 ## Límites
 

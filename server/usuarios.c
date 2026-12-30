@@ -13,7 +13,8 @@ int registrar(char *nombre) {
     Usuario *aux;
 
     /* Validación del nombre */
-    if (nombre == NULL || strlen(nombre) > 255) {
+    /* La lista de usuarios se envía separada por saltos de línea: un nombre no puede contenerlos */
+    if (nombre == NULL || strlen(nombre) > 255 || strchr(nombre, '\n') != NULL) {
         return 2;
     }
 

@@ -62,6 +62,10 @@ def test_una_lista_larga_de_usuarios_no_desborda(server):
     assert server.alive()
 
 
+def test_un_nombre_con_salto_de_linea_se_rechaza(server):
+    assert server.raw(b"REGISTER", b"a\nb") == b"\2"
+
+
 def test_un_campo_demasiado_largo_se_rechaza(server):
     with pytest.raises((ConnectionError, AssertionError)):
         assert server.raw(b"REGISTER", b"x" * 256) == b"\0"
